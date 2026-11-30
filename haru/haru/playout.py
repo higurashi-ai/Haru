@@ -192,13 +192,15 @@ class UplinkBuffer:
         """Queue ``packets`` (20 ms each); ``slot`` is the first one's index on the sender's 20 ms clock."""
         if self._next_slot is not None:
             gap = slot - self._next_slot
+            if gap < 0 and self._debt == 0:
+                return
             if 0 < gap <= self._max_gap:
                 # Lost packets: slots the feeder has not already covered with silence.
                 self.lost_ms += 20.0 * gap
                 covered = min(gap, self._debt)
                 self._debt -= covered
                 self._fifo.extend([None] * (gap - covered))
-        self._next_slot = slot + len(packets)
+        self._next_slot = max(self._next_slot or 0, slot + len(packets))
         for packet in packets:
             if self._debt == 0:
                 self._fifo.append(packet)

@@ -109,3 +109,13 @@ def test_uplink_trims_a_backlog():
     buffer.add(0, _packets(10), now=0.0)  # a stall delivered 200 ms at once
     buffer.take(0.0)
     assert buffer.trimmed_ms == 180
+
+
+def test_uplink_ignores_duplicate_slots_without_rewinding():
+    buffer = UplinkBuffer(UplinkOptions(playout_ms=20))
+    buffer.add(0, _packets(1, 1.0), now=0.0)
+    buffer.add(1, _packets(1, 2.0), now=0.02)
+    buffer.add(0, _packets(1, 9.0), now=0.03)  # duplicate stale slot 0
+    buffer.add(2, _packets(1, 3.0), now=0.04)
+    assert [float(buffer.take(0.02 * i)[0]) for i in range(3)] == [1.0, 2.0, 3.0]
+    assert buffer.lost_ms == 0

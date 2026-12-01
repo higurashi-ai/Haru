@@ -33,6 +33,12 @@ class AudioProjector(nn.Module):
         return self.fc2(self.norm(self.fc1(x)))
 
 
+# transformers 5.24 renamed ``past_key_values`` to ``cache`` and drops the old name in
+# 5.40. An unknown name would be swallowed by the backbone's ``**kwargs`` and every call
+# would silently start from an empty cache, so pick whichever name is installed.
+_CACHE_ARG = "cache" if "cache" in inspect.signature(Qwen3_5TextModel.forward).parameters else "past_key_values"
+
+
 def _lm_config(params: dict) -> Qwen3_5TextConfig:
     accepted = inspect.signature(Qwen3_5TextConfig.__init__).parameters
     return Qwen3_5TextConfig(**{k: v for k, v in params.items() if k in accepted})
@@ -108,7 +114,7 @@ class HaruModel(nn.Module):
 
     def forward(self, embeddings: torch.Tensor, cache: DynamicCache) -> torch.Tensor:
         """Run new positions ``[B, T, H]`` on top of ``cache`` -> hidden states ``[B, T, H]``."""
-        return self.lm(inputs_embeds=embeddings, past_key_values=cache, use_cache=True).last_hidden_state
+        return self.lm(inputs_embeds=embeddings, use_cache=True, **{_CACHE_ARG: cache}).last_hidden_state
 
     def logits(self, hidden: torch.Tensor) -> torch.Tensor:
         """Text logits ``[..., vocab]`` in float32."""

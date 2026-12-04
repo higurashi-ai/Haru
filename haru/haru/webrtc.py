@@ -149,7 +149,7 @@ class _PassThroughJitterBuffer:
         self._last: int | None = None
 
     def add(self, packet):
-        if self._last is not None and uint16_gt(self._last, packet.sequence_number):
+        if self._last is not None and (packet.sequence_number == self._last or uint16_gt(self._last, packet.sequence_number)):
             return False, None
         self._last = packet.sequence_number
         return False, JitterFrame(data=packet._data, timestamp=packet.timestamp)

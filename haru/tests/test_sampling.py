@@ -62,3 +62,10 @@ def test_detokenizer_renders_a_silent_run_as_one_space():
     detokenizer = StreamDetokenizer(ByteTokenizer(), silent_ids={0, 1})
     pieces = [detokenizer.push(token) for token in [0, 1, 0, ord("a"), ord("b"), 1, 1, ord("c")]]
     assert "".join(pieces) == " ab c"
+
+
+def test_detokenizer_flushes_pending_bytes_before_silent_gap():
+    detokenizer = StreamDetokenizer(ByteTokenizer(), silent_ids={0})
+    first_byte = "م".encode("utf-8")[0]
+    pieces = [detokenizer.push(first_byte), detokenizer.push(0), *[detokenizer.push(b) for b in "م".encode("utf-8")]]
+    assert "".join(pieces).endswith(" م")

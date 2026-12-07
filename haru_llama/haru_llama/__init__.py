@@ -6,7 +6,7 @@
 For Haru-122B-A10B-Preview-NVFP4 on a machine whose GPU cannot hold its 80 GB.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = ["LlamaHaruModel", "load_model"]
 

@@ -220,7 +220,11 @@ class DemoServer:
     # ------------------------------------------------------- static client
 
     def _file(self, path: Path) -> web.StreamResponse:
-        if not path.is_file():
+        try:
+            found = path.is_file()
+        except (OSError, ValueError):  # a name the file system rejects, such as one too long
+            found = False
+        if not found:
             raise web.HTTPNotFound(text="not found (is the web client built? see client/README.md)")
         content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         return web.FileResponse(path, headers={"Content-Type": content_type})
@@ -229,10 +233,14 @@ class DemoServer:
         return self._file(self.static_dir / "index.html")
 
     async def handle_asset(self, request: web.Request) -> web.StreamResponse:
-        name = request.match_info["name"]
-        if ".." in Path(name).parts:
+        assets = (self.static_dir / "assets").resolve()
+        try:
+            path = (assets / request.match_info["name"]).resolve()
+        except (OSError, ValueError):  # a name the file system rejects, such as one with a null character
+            raise web.HTTPNotFound() from None
+        if not path.is_relative_to(assets):
             raise web.HTTPNotFound()
-        return self._file(self.static_dir / "assets" / name)
+        return self._file(path)
 
     # ----------------------------------------------------------------- API
 

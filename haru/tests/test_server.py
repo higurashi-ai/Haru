@@ -3,6 +3,7 @@
 import asyncio
 import io
 import json
+from urllib.parse import quote
 
 import numpy as np
 import pytest
@@ -296,6 +297,10 @@ def test_static_client(tmp_path):
         assert script.status == 200 and "javascript" in script.content_type
         assert (await client.get("/assets/missing.js")).status == 404
         assert (await client.get("/assets/../index.html")).status == 404
+        assert (await client.get(f"/assets/{tmp_path}/index.html")).status == 404
+        assert (await client.get("/assets/" + quote(str(tmp_path / "index.html"), safe=""))).status == 404
+        assert (await client.get("/assets/app%00.js")).status == 404
+        assert (await client.get("/assets/" + "x" * 300 + ".js")).status == 404
 
     run(scenario, static_dir=tmp_path)
 

@@ -68,11 +68,12 @@ a web demo.
 [`higurashi-ai/Haru-4B`](https://huggingface.co/higurashi-ai/Haru-4B).
 `haru`, `haru_vllm` and `haru_llama` run Haru-122B, see [Haru-122B](#haru-122b).
 
-Haru-4B is also supported outside this repository:
+Haru is also supported outside this repository:
 
 | Project | What it offers |
 | --- | --- |
-| [vLLM-Omni](https://github.com/vllm-project/vllm-omni) | Built in since 0.34.0, no plugin needed: `vllm serve higurashi-ai/Haru-4B --omni` |
+| [vLLM-Omni](https://github.com/vllm-project/vllm-omni) | Haru-4B and Haru-122B (bfloat16 and NVFP4) built in on the main branch, no plugin needed, see its [Haru-4B recipe](https://github.com/vllm-project/vllm-omni/blob/main/recipes/higurashi-ai/Haru-4B-H200.md) |
+| [SGLang-Omni](https://github.com/sgl-project/sglang-omni) | Haru-4B and Haru-122B (bfloat16) on the main branch, see its [Haru cookbook](https://sgl-project.github.io/sglang-omni/cookbook/haru.html) |
 | [mlx-audio](https://github.com/Neywa-Labs/mlx-audio) | Apple silicon, as one of its speech-to-speech models |
 | [speech.cpp](https://github.com/nyosegawa/speech.cpp) | C++ with a GGUF conversion, [`sakasegawa/Haru-4B-GGUF`](https://huggingface.co/sakasegawa/Haru-4B-GGUF) |
 
@@ -249,5 +250,5 @@ authors and communities.
   `haru_llama` runs the Haru-122B language model in.
 - [MLX](https://github.com/ml-explore/mlx),
   [mlx-lm](https://github.com/ml-explore/mlx-lm) and
-  [mlx-audio](https://github.com/Blaizzy/mlx-audio) — the array framework and
+  [mlx-audio](https://github.com/Neywa-Labs/mlx-audio) — the array framework and
   the model code `haru_mlx` builds on.

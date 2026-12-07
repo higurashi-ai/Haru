@@ -30,9 +30,9 @@ configuration ([`deploy/haru.yaml`](https://github.com/higurashi-ai/Haru/blob/ma
 it to change the number of concurrent conversations (`duplex_session.max_sessions`
 and `max_num_seqs`) or the cache size.
 
-Tested with vLLM 0.32.0 and vLLM-Omni 0.32.0, the releases on PyPI. It also runs
-with vLLM 0.33.0 and the vLLM-Omni main branch at commit `04e03a4`. The plugin
-uses model-runner hooks of vLLM-Omni that may change between versions.
+Tested with vLLM 0.32.0 and vLLM-Omni 0.32.0, the releases on PyPI, and the
+package requires these versions. The plugin uses model-runner hooks of
+vLLM-Omni, and vLLM-Omni 0.34.0 removed the model runner that calls them.
 
 ## Haru-122B
 
@@ -61,7 +61,7 @@ and are refused at startup. Pipeline, data and expert parallelism are not
 supported.
 
 Haru-122B was tested with the same versions as Haru-4B: vLLM 0.32.0 with
-vLLM-Omni 0.32.0, and vLLM 0.33.0 with vLLM-Omni at `04e03a4`.
+vLLM-Omni 0.32.0.
 
 ## Protocol
 

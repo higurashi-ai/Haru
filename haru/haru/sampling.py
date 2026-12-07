@@ -115,14 +115,18 @@ class StreamDetokenizer:
 
     def push(self, token: int) -> str:
         if token in self.silent_ids:
+            flushed = ""
+            if self._pending:
+                flushed = self.tokenizer.decode(self._pending, skip_special_tokens=False)
+                self._pending.clear()
             if self._in_gap:
-                return ""
+                return flushed
             self._in_gap = True
-            return " "
+            return flushed + " "
         self._in_gap = False
         self._pending.append(token)
         text = self.tokenizer.decode(self._pending, skip_special_tokens=False)
-        if text.endswith("�"):
+        if text.endswith("\ufffd") and len(self._pending) < 4:
             return ""
         self._pending.clear()
         return text

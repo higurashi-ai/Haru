@@ -325,7 +325,8 @@ def _window_kernel(x_ptr, state_ptr, w_ptr, b_ptr, out_ptr, next_norm_w, hn_ptr,
             a = tl.load(xb + start[:, None] * C_IN + kk[None, :])
             acc += tl.dot(a, tl.load(w_ptr + kk[:, None] * C_OUT + o[None, :]))
     else:
-        for k0 in range(0, KC, BK):
+        # Pipelining both masked input loads can change replay results on Hopper.
+        for k0 in tl.range(0, KC, BK, num_stages=1):
             kk = k0 + tl.arange(0, BK)
             f = start[:, None] + kk[None, :] // C_IN
             i = kk[None, :] % C_IN

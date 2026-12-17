@@ -174,6 +174,24 @@ def test_several_frames_per_call_equal_single_frames(codec):
 
 
 @gpu
+def test_repeated_reset_preserves_identical_first_frame(codec):
+    """Short boundary tiles must give the same output in either replay direction."""
+    stream = codec_triton.TritonCodecStream(codec)
+    waveform = voice(1, 91)[None]
+    rng = torch.Generator().manual_seed(91)
+    latent = torch.randn((1, 1, codec.config.latent_dim), generator=rng).to(
+        codec.device, codec.dtype
+    )
+    expected_encoding = stream.encode(waveform)
+    expected_decoding = stream.decode(latent)
+
+    for _ in range(8):
+        stream.reset()
+        assert torch.equal(stream.encode(waveform), expected_encoding)
+        assert torch.equal(stream.decode(latent), expected_decoding)
+
+
+@gpu
 def test_usable_from_another_thread(codec):
     audio = voice(2, 0)[None]
     stream = codec_triton.TritonCodecStream(codec)

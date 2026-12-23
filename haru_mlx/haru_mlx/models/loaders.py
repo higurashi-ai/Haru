@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import mlx.core as mx
 from tokenizers import Tokenizer
 
@@ -10,8 +12,15 @@ from ..config import HaruConfig
 from ..hub import DEFAULT_REPO, check_supported, resolve_checkpoint
 from .haru import HaruModel
 
-def load_tokenizer(path_or_repo: str = DEFAULT_REPO) -> Tokenizer:
-    return Tokenizer.from_file(str(resolve_checkpoint(path_or_repo) / "tokenizer.json"))
+
+def _load_tokenizer_file(path: Path):
+    tokenizer = Tokenizer.from_file(str(path))
+    # tokenizers 1.0 returns a builder from from_file; compile() provides encode/decode.
+    return tokenizer.compile() if hasattr(tokenizer, "compile") else tokenizer
+
+
+def load_tokenizer(path_or_repo: str = DEFAULT_REPO):
+    return _load_tokenizer_file(resolve_checkpoint(path_or_repo) / "tokenizer.json")
 
 
 def _convert(conversion: weights.Conversion, tensors: dict[str, mx.array], dtype: mx.Dtype | None) -> mx.array:
@@ -60,6 +69,6 @@ def load_model(
         model.quantize(bits=quantize)
     mx.eval(model.parameters())
 
-    model.tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
+    model.tokenizer = _load_tokenizer_file(directory / "tokenizer.json")
     model.eval()
     return model

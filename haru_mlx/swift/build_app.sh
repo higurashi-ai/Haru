@@ -19,12 +19,53 @@ APP=build/Haru.app
 TARGET=(-target arm64-apple-macos13.0)
 FRAMEWORKS=(-framework AudioToolbox -framework CoreAudio)
 
+write_swiftui_probe() {
+    cat > "$1" <<'EOF'
+import SwiftUI
+struct HaruBuildProbe: View {
+    @State private var value = 0
+    var body: some View { EmptyView() }
+}
+EOF
+}
+
+sdk_compiles_swiftui() {
+    local probe="$1"
+    local sdk="${2:-}"
+    if [[ -n "$sdk" ]]; then
+        swiftc "${TARGET[@]}" -sdk "$sdk" -typecheck "$probe" >/dev/null 2>&1
+    else
+        swiftc "${TARGET[@]}" -typecheck "$probe" >/dev/null 2>&1
+    fi
+}
+
+select_sdk() {
+    local probe="$1"
+    if sdk_compiles_swiftui "$probe"; then
+        return
+    fi
+    local sdk
+    for sdk in $(find /Library/Developer/CommandLineTools/SDKs -maxdepth 1 -name 'MacOSX*.sdk' ! -type l 2>/dev/null | sort -r); do
+        if sdk_compiles_swiftui "$probe" "$sdk"; then
+            SDK_FLAGS=(-sdk "$sdk")
+            echo "using SDK $sdk (default SDK cannot expand SwiftUI macros)"
+            return
+        fi
+    done
+}
+
+SDK_FLAGS=()
+PROBE="$(mktemp "${TMPDIR:-/tmp}/haru-build-probe.XXXXXX.swift")"
+trap 'rm -f "$PROBE"' EXIT
+write_swiftui_probe "$PROBE"
+select_sdk "$PROBE"
+
 mkdir -p .build
-swiftc -O "${TARGET[@]}" Shared/*.swift CLI/main.swift -o .build/haru-client "${FRAMEWORKS[@]}"
+swiftc -O "${TARGET[@]}" ${SDK_FLAGS[@]+"${SDK_FLAGS[@]}"} Shared/*.swift CLI/main.swift -o .build/haru-client "${FRAMEWORKS[@]}"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-swiftc -O "${TARGET[@]}" -parse-as-library Shared/*.swift App/*.swift -o "$APP/Contents/MacOS/Haru" \
+swiftc -O "${TARGET[@]}" ${SDK_FLAGS[@]+"${SDK_FLAGS[@]}"} -parse-as-library Shared/*.swift App/*.swift -o "$APP/Contents/MacOS/Haru" \
     "${FRAMEWORKS[@]}" -framework SwiftUI -framework AppKit -framework AVFoundation -framework Accelerate -framework CoreMedia -framework CoreVideo
 
 cat > "$APP/Contents/Info.plist" <<EOF
